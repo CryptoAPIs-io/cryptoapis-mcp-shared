@@ -12,7 +12,8 @@ Shared HTTP client, error types, blockchain constants, and schemas used by all [
 - **Zod schemas** — Blockchain/network schemas, cursor/offset pagination, request metadata
 - **Credits** — `formatCreditsForDescription()` and credit types for tool cost metadata
 - **Confirmation** — Token-based confirmation flow for dangerous actions (sync, delete, activate)
-- **Config** — `loadSharedConfig()` with support for per-request API keys via `runWithApiKey()`
+- **Config** — `loadSharedConfig()` reads the startup API key from its `apiKey` override (the package CLIs fill it from `--api-key`), falling back to the `CRYPTOAPIS_API_KEY` environment variable (`API_KEY_ENV`); `allowMissingApiKey` lets an HTTP server start without one
+- **Request context** — `runWithApiKey()` and `apiKeyStore` carry a per-request API key (the HTTP `x-api-key` header) to `CryptoApisHttpClient`
 - **System info tool** — Built-in `system_info` tool providing blockchain, credits, and API documentation
 
 ## Installation

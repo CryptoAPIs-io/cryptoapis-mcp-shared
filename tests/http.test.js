@@ -92,7 +92,13 @@ test("binds 127.0.0.1 by default — unreachable from the LAN address", async (t
 
 test("refuses a non-loopback bind with a startup key and no auth token", async () => {
     await assert.rejects(start({ host: "0.0.0.0", startupApiKey: "OPERATOR" }), /refusing to listen on 0\.0\.0\.0/);
-    assert.match(httpStartupError({ host: "0.0.0.0", startupApiKey: "k" }), /MCP_AUTH_TOKEN/);
+    assert.equal(
+        httpStartupError({ host: "0.0.0.0", startupApiKey: "k" }),
+        "refusing to listen on 0.0.0.0 with a startup API key and no auth token: anyone who can reach this port " +
+            "would spend your CryptoAPIs credits. Set MCP_AUTH_TOKEN (or --auth-token) and have clients send " +
+            '"Authorization: Bearer <token>", or drop --api-key and unset CRYPTOAPIS_API_KEY so each client sends ' +
+            "its own x-api-key.",
+    );
     assert.equal(httpStartupError({ host: "127.0.0.1", startupApiKey: "k" }), undefined);
     assert.equal(httpStartupError({ host: "0.0.0.0" }), undefined, "per-request key mode needs no token");
     assert.match(httpStartupError({ host: "0.0.0.0", startupApiKey: "k", authToken: "short" }), /at least 16/);

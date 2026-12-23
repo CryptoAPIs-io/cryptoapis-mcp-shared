@@ -49,3 +49,31 @@ export function formatCreditsForDescription(credits: ToolCredits): string {
     return `Credits by action (source: OpenAPI):\n${lines.join("\n")}${disclaimer}`;
 }
 
+/**
+ * Disclaimer shown with checks metadata in tool descriptions.
+ * Actual checks charged are returned in the X-Checks-Consumed response header.
+ */
+export const CHECKS_METADATA_DISCLAIMER =
+    "Checks are indicative only and may change at any time. The actual checks charged for each request are returned in the X-Checks-Consumed response header.";
+
+/**
+ * Cost-in-checks metadata for MCP tools billed outside the Blockchain API credits system
+ * (e.g. AML): action -> checks per call.
+ */
+export type ToolChecks = Record<string, number>;
+
+/**
+ * Format checks for appending to a tool description (e.g. in tools/list).
+ * MCP only supports name, description, inputSchema; checks are surfaced in the description text.
+ */
+export function formatChecksForDescription(checks: ToolChecks, perUnit: Record<string, string> = {}): string {
+    const disclaimer = `\n\n${CHECKS_METADATA_DISCLAIMER}`;
+    const entries = Object.entries(checks).sort(([a], [b]) => a.localeCompare(b));
+    const lines = entries.map(([action, cost]) => {
+        const unit = perUnit[action] ?? "call";
+        const noun = cost === 1 ? "check" : "checks";
+        return `• ${action}: ${cost} ${noun} per ${unit}`;
+    });
+    return `Checks by action:\n${lines.join("\n")}${disclaimer}`;
+}
+

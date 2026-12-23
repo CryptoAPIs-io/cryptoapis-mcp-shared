@@ -1,5 +1,16 @@
 # @cryptoapis-io/mcp-shared
 
+## 0.6.0
+
+### Minor Changes
+
+- 477b166: AML tools now call the dedicated AML host (`https://aml.cryptoapis.io`, overridable via `CRYPTOAPIS_AML_BASE_URL`) with no `/aml` path prefix, and are billed in checks instead of Blockchain API credits. Responses surface `checksConsumed`/`checksAvailable` parsed from the `X-Checks-Consumed`/`X-Checks-Available` headers.
+- 477b166: Exports `API_KEY_ENV` (`"CRYPTOAPIS_API_KEY"`), the environment variable `loadSharedConfig()` reads the startup API key from; the missing-key errors and the non-loopback startup refusal name the variable through it.
+
+### Patch Changes
+
+- 477b166: The non-loopback startup refusal names `CRYPTOAPIS_API_KEY` next to `--api-key`: either one sets the startup key, so per-request key mode needs both removed.
+
 ## 0.5.0
 
 ### Minor Changes
@@ -26,7 +37,7 @@
 
 ### Patch Changes
 
-- 068b206: Add xrp, solana, and tezos to `broadcast_signed_transaction`'s supported blockchains (BL-0196) — the spec's `/broadcast-transactions/{blockchain}/{network}` enum has 18 chains, only 15 were wired.
+- 068b206: Add xrp, solana, and tezos to `broadcast_signed_transaction`'s supported blockchains — the spec's `/broadcast-transactions/{blockchain}/{network}` enum has 18 chains, only 15 were wired.
 
   Also fixed the per-blockchain credit costs in this tool, which were stale for every chain (e.g. ethereum was hardcoded at 120 credits; the live API charges 50, matching the spec's `x-blockchain-specific-cost` field — verified against real API calls for several chains).
 
@@ -34,7 +45,7 @@
 
 - c30c9b1: Fix `simulate_evm`: remove the misleading `blockchain` parameter and narrow `network`.
 
-  The underlying OpenAPI endpoint's path is literally `/simulate-transactions/evm/ethereum/{network}` — Ethereum-only, not a `{blockchain}` template. The tool schema previously exposed a 9-chain `blockchain` enum (ethereum, ethereum-classic, binance-smart-chain, tron, polygon, avalanche, arbitrum, base, optimism) that was validated, logged, and then silently discarded — a call with `blockchain: "polygon"` was actually simulating on Ethereum the whole time, with no error or warning (BL-0197).
+  The underlying OpenAPI endpoint's path is literally `/simulate-transactions/evm/ethereum/{network}` — Ethereum-only, not a `{blockchain}` template. The tool schema previously exposed a 9-chain `blockchain` enum (ethereum, ethereum-classic, binance-smart-chain, tron, polygon, avalanche, arbitrum, base, optimism) that was validated, logged, and then silently discarded — a call with `blockchain: "polygon"` was actually simulating on Ethereum the whole time, with no error or warning.
 
   `network` is narrowed from a 7-value enum to the two the endpoint actually supports: `mainnet`, `sepolia`.
 

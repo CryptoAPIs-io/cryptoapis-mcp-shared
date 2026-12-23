@@ -22,6 +22,7 @@ import type { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { hostHeaderValidation, localhostHostValidation } from "@modelcontextprotocol/sdk/server/middleware/hostHeaderValidation.js";
 import { isInitializeRequest } from "@modelcontextprotocol/sdk/types.js";
+import { API_KEY_ENV } from "../config/index.js";
 import { runWithApiKey } from "../request-context/index.js";
 
 export const DEFAULT_HTTP_HOST = "127.0.0.1";
@@ -79,7 +80,8 @@ export function httpStartupError(opts: Pick<HttpServerOptions, "host" | "startup
         return (
             `refusing to listen on ${host} with a startup API key and no auth token: anyone who can reach ` +
             `this port would spend your CryptoAPIs credits. Set ${AUTH_TOKEN_ENV} (or --auth-token) and have ` +
-            `clients send "Authorization: Bearer <token>", or drop --api-key so each client sends its own x-api-key.`
+            `clients send "Authorization: Bearer <token>", or drop --api-key and unset ${API_KEY_ENV} so ` +
+            `each client sends its own x-api-key.`
         );
     }
     return undefined;

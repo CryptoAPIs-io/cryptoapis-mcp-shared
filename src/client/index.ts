@@ -1,9 +1,12 @@
 import { CryptoApisError } from "../errors/index.js";
 import type { SharedConfig } from "../config/index.js";
-import { CRYPTOAPIS_VERSION, MCP_USER_AGENT } from "../config/index.js";
+import { API_KEY_ENV, CRYPTOAPIS_AML_BASE_URL, CRYPTOAPIS_VERSION, MCP_USER_AGENT } from "../config/index.js";
 import { apiKeyStore } from "../request-context/index.js";
 
 export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+
+/** Alternate hosts a request can be routed to via the `host` request option. */
+export type RequestHost = "aml";
 
 /** Response headers from OpenAPI. */
 export const API_RESPONSE_HEADERS = {
@@ -11,6 +14,8 @@ export const API_RESPONSE_HEADERS = {
     creditsAvailable: "x-credits-available",
     responseTime: "x-response-time",
     throughputUsage: "x-throughput-usage",
+    checksConsumed: "x-checks-consumed",
+    checksAvailable: "x-checks-available",
 } as const;
 
 export type ApiResponseMetadata = {
@@ -19,6 +24,10 @@ export type ApiResponseMetadata = {
     creditsAvailable?: number | string;
     responseTime?: number | string;
     throughputUsage?: number | string;
+    /** AML host only; may be a decimal (e.g. 0.5). */
+    checksConsumed?: number;
+    /** AML host only; may be a decimal (e.g. 99.5). Only present when the balance is known. */
+    checksAvailable?: number;
 };
 
 export type RequestResult<T> = { data: T } & ApiResponseMetadata;
@@ -50,16 +59,31 @@ interface CryptoApisErrorResponse {
 export class CryptoApisHttpClient {
     constructor(private readonly cfg: SharedConfig) {}
 
-    async request<T>(method: HttpMethod, path: string, opts?: { query?: Record<string, unknown>; body?: unknown }): Promise<RequestResult<T>> {
+    /**
+     * Whether this client build knows how to route requests to an alternate host (e.g. "aml").
+     * Callers that need a non-default host must check this before calling `request()`: an older
+     * client without this method silently ignores the `host` option and sends the request to the
+     * default REST host instead, which is the wrong product API for AML traffic.
+     */
+    supportsHost(host: RequestHost): boolean {
+        return host === "aml";
+    }
+
+    async request<T>(
+        method: HttpMethod,
+        path: string,
+        opts?: { query?: Record<string, unknown>; body?: unknown; host?: RequestHost }
+    ): Promise<RequestResult<T>> {
         const apiKey = this.cfg.apiKey || apiKeyStore.getStore();
         if (!apiKey) {
             throw new CryptoApisError(
-                "No API key available. Provide via --api-key argument, CRYPTOAPIS_API_KEY environment variable, or x-api-key request header.",
+                `No API key available. Provide via --api-key argument, ${API_KEY_ENV} environment variable, or x-api-key request header.`,
                 { status: 0, code: "missing_api_key" }
             );
         }
 
-        const url = new URL(this.cfg.baseUrl + path);
+        const base = opts?.host === "aml" ? this.cfg.amlBaseUrl || CRYPTOAPIS_AML_BASE_URL : this.cfg.baseUrl;
+        const url = new URL(base + path);
 
         if (opts?.query) {
             for (const [k, v] of Object.entries(opts.query)) {
@@ -128,7 +152,18 @@ function getResponseMetadata(headers: Headers): ApiResponseMetadata {
         creditsAvailable: parseOptionalCreditsAvailable(get(API_RESPONSE_HEADERS.creditsAvailable)),
         responseTime: parseOptionalNumberOrString(get(API_RESPONSE_HEADERS.responseTime)),
         throughputUsage: parseOptionalNumberOrString(get(API_RESPONSE_HEADERS.throughputUsage)),
+        checksConsumed: parseOptionalDecimal(get(API_RESPONSE_HEADERS.checksConsumed)),
+        checksAvailable: parseOptionalDecimal(get(API_RESPONSE_HEADERS.checksAvailable)),
     };
+}
+
+/** Parse a checks header; keeps decimals (e.g. "0.5" -> 0.5). Accepts only a plain decimal. */
+function parseOptionalDecimal(value: string | null): number | undefined {
+    if (value == null || value === "") return undefined;
+    const trimmed = value.trim();
+    if (!/^-?\d+(\.\d+)?$/.test(trimmed)) return undefined;
+    const n = Number(trimmed);
+    return Number.isFinite(n) ? n : undefined;
 }
 
 function parseOptionalInt(value: string | null): number | undefined {
